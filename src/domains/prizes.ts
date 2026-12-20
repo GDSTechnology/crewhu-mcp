@@ -1,5 +1,5 @@
 import type { DomainHandler, Tool, CallToolResult } from "../utils/types.js";
-import type { PrizeHistory } from "@wyre-technology/node-crewhu";
+import type { PrizeHistory } from "@gdstechnology/node-crewhu";
 import { getClient, formatApiError } from "../utils/client.js";
 import { logger } from "../utils/logger.js";
 

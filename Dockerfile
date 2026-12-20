@@ -8,14 +8,15 @@ ARG BUILD_DATE="unknown"
 WORKDIR /app
 
 COPY package*.json ./
+# GDS: the Crewhu client is vendored as a workspace package, so npm ci needs
+# only the public registry (no GitHub Packages token, no BuildKit secret).
+COPY packages/node-crewhu/package.json ./packages/node-crewhu/
 
-# GitHub Packages auth comes in as a BuildKit secret (the release workflow
-# passes --secret id=npmrc) so the token never lands in a layer or in image
-# metadata. Local builds: --secret id=npmrc,src=$HOME/.npmrc
-RUN --mount=type=secret,id=npmrc,target=/root/.npmrc npm ci --ignore-scripts
+RUN npm ci --ignore-scripts
 
 COPY . .
 
+# Builds packages/node-crewhu first, then the server.
 RUN npm run build
 
 # Production stage
@@ -29,6 +30,10 @@ WORKDIR /app
 COPY package*.json ./
 COPY --from=builder /app/dist ./dist
 COPY --from=builder /app/node_modules ./node_modules
+# node_modules/@gdstechnology/node-crewhu is a workspace symlink to this folder.
+COPY --from=builder /app/packages/node-crewhu/package.json ./packages/node-crewhu/package.json
+COPY --from=builder /app/packages/node-crewhu/LICENSE ./packages/node-crewhu/LICENSE
+COPY --from=builder /app/packages/node-crewhu/dist ./packages/node-crewhu/dist
 
 RUN npm prune --omit=dev && npm cache clean --force
 
@@ -57,7 +62,7 @@ ARG VERSION="unknown"
 ARG COMMIT_SHA="unknown"
 ARG BUILD_DATE="unknown"
 
-LABEL maintainer="engineering@wyre.ai"
+LABEL maintainer="GDS Technology"
 LABEL version="${VERSION}"
 LABEL description="Crewhu MCP Server"
 LABEL org.opencontainers.image.title="crewhu-mcp"
@@ -65,9 +70,14 @@ LABEL org.opencontainers.image.description="Model Context Protocol server for Cr
 LABEL org.opencontainers.image.version="${VERSION}"
 LABEL org.opencontainers.image.created="${BUILD_DATE}"
 LABEL org.opencontainers.image.revision="${COMMIT_SHA}"
-LABEL org.opencontainers.image.source="https://github.com/WYRE-AI/crewhu-mcp"
-LABEL org.opencontainers.image.documentation="https://github.com/WYRE-AI/crewhu-mcp/blob/main/README.md"
-LABEL org.opencontainers.image.url="https://github.com/WYRE-AI/crewhu-mcp/pkgs/container/crewhu-mcp"
-LABEL org.opencontainers.image.vendor="Wyre Technology"
+LABEL org.opencontainers.image.source="https://github.com/GDSTechnology/crewhu-mcp"
+LABEL org.opencontainers.image.documentation="https://github.com/GDSTechnology/crewhu-mcp/blob/main/README.md"
+LABEL org.opencontainers.image.url="https://github.com/GDSTechnology/crewhu-mcp"
+LABEL org.opencontainers.image.vendor="GDS Technology (fork of Wyre Technology crewhu-mcp)"
 LABEL org.opencontainers.image.licenses="Apache-2.0"
-LABEL io.modelcontextprotocol.server.name="io.github.WYRE-AI/crewhu-mcp"
+LABEL io.modelcontextprotocol.server.name="io.github.GDSTechnology/crewhu-mcp"
+
+# GDS: build provenance, also readable at runtime (/health reports GDS_VERSION).
+ENV GDS_VERSION="${VERSION}" \
+    GDS_COMMIT_SHA="${COMMIT_SHA}" \
+    GDS_BUILD_DATE="${BUILD_DATE}"

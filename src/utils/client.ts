@@ -9,7 +9,7 @@
  * is the secret itself, which keeps tenants isolated.
  */
 
-import { CrewhuClient } from "@wyre-technology/node-crewhu";
+import { CrewhuClient } from "@gdstechnology/node-crewhu";
 import { getRequestCredentials } from "./credential-store.js";
 
 const clientCache = new Map<string, CrewhuClient>();
