@@ -1,6 +1,7 @@
 {
-  "name": "@wyre-ai/crewhu-mcp",
+  "name": "@gdstechnology/crewhu-mcp",
   "version": "1.0.0",
+  "private": true,
   "description": "MCP server for Crewhu — customer feedback, employee engagement, and gamification for MSPs",
   "type": "module",
   "main": "dist/index.js",
@@ -11,18 +12,22 @@
   "files": [
     "dist"
   ],
+  "workspaces": [
+    "packages/*"
+  ],
   "scripts": {
-    "build": "tsc",
+    "build": "npm run build:lib && tsc",
     "dev": "tsc --watch",
     "start": "node dist/index.js",
-    "typecheck": "tsc --noEmit",
-    "test": "vitest run --passWithNoTests",
+    "typecheck": "npm run build:lib && tsc --noEmit",
+    "test": "npm run build:lib && vitest run --passWithNoTests",
     "test:watch": "vitest",
-    "lint": "eslint src"
+    "lint": "eslint src",
+    "build:lib": "npm run build -w @gdstechnology/node-crewhu"
   },
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/WYRE-AI/crewhu-mcp.git"
+    "url": "git+https://github.com/GDSTechnology/crewhu-mcp.git"
   },
   "keywords": [
     "mcp",
@@ -33,15 +38,15 @@
     "gamification",
     "msp"
   ],
-  "author": "Wyre Technology",
+  "author": "Wyre Technology (original); GDS Technology (fork)",
   "license": "Apache-2.0",
   "bugs": {
-    "url": "https://github.com/WYRE-AI/crewhu-mcp/issues"
+    "url": "https://github.com/GDSTechnology/crewhu-mcp/issues"
   },
-  "homepage": "https://github.com/WYRE-AI/crewhu-mcp#readme",
+  "homepage": "https://github.com/GDSTechnology/crewhu-mcp#readme",
   "dependencies": {
     "@modelcontextprotocol/sdk": "^1.30.0",
-    "@wyre-technology/node-crewhu": "^2.0.0"
+    "@gdstechnology/node-crewhu": "file:packages/node-crewhu"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",

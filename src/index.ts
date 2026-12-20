@@ -4,7 +4,8 @@
  *
  * Transports:
  *   - stdio (default): For local Claude Desktop / CLI usage
- *   - http: For hosted deployment via the WYRE MCP Gateway
+ *   - http: For hosted deployment (WYRE MCP Gateway upstream; GDS runs it behind
+ *     a localhost-only port on kvm1)
  *
  * Auth modes:
  *   - env (default): Credentials from CREWHU_API_TOKEN
@@ -18,14 +19,20 @@ import { StreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/
 import { logger } from "./utils/logger.js";
 import { credentialStore } from "./utils/credential-store.js";
 import { createMcpServer } from "./server.js";
-import { verifyS2sHeader, S2S_HEADER } from "./s2s-verify.js";
+import { verifyS2sHeader, S2S_HEADER, S2S_DISABLED_WARNING } from "./s2s-verify.js";
 
-const VERSION = "1.0.0";
+const VERSION = process.env.GDS_VERSION || "1.0.0";
 
 // Conduit service-to-service auth (gateway#377 parity). Non-empty =
 // enforce X-Gateway-S2S on every /mcp request; empty = disabled, behavior
 // exactly as before (dark-by-default until the gateway provisions this
 // container's derived subkey). See src/s2s-verify.ts.
+//
+// GDS (CHANGELOG.GDS.md): enforcement stays conditional on purpose. kvm1's
+// callers (n8n, the OpenAI tunnel-client) cannot sign X-Gateway-S2S, so there
+// the secret is left unset, AUTH_MODE=env and the port is published on the
+// host's 127.0.0.1 only. When the secret is unset we log one warning at
+// startup (S2S_DISABLED_WARNING) so the mode is never silent.
 const S2S_SECRET = process.env.CONDUIT_S2S_SECRET || "";
 
 async function startStdioTransport(): Promise<void> {
@@ -138,6 +145,11 @@ async function startHttpTransport(): Promise<void> {
     httpServer.listen(port, host, () => {
       logger.info(`Crewhu MCP listening on http://${host}:${port}/mcp`);
       logger.info(`Auth mode: ${isGatewayMode ? "gateway" : "env"}`);
+      if (S2S_SECRET) {
+        logger.info("S2S: X-Gateway-S2S enforced on /mcp");
+      } else {
+        logger.warn(S2S_DISABLED_WARNING, { host });
+      }
       resolve();
     });
   });
